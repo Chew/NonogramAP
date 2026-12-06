@@ -99,6 +99,12 @@ export function startAP(puzzleDict?: string) {
     checkAndUpdate()
   }
 
+  function attemptReconnect() {
+    game.nextUnlockText = 'RECONNECTING...'
+    addedListeners = false
+    connectToServer()
+  }
+
   function connectToServer() {
     if (game.solo) {
       game.checkedLocations = []
@@ -134,6 +140,13 @@ export function startAP(puzzleDict?: string) {
       .catch((error: unknown) => {
         console.log('Failed to connect', error)
         let txt = error && (error as Error).message ? (error as Error).message : String(error)
+        if (game.started) {
+          game.nextUnlockText = 'DISCONNECTED -> REFRESH'
+          if (confirm(`Failed to reconnect: ${txt}\n\nWould you like to attempt to reconnect again?`)) {
+            attemptReconnect()
+          }
+          return
+        }
         if (txt.includes('InvalidGame')) {
           login.errorIsOldGame = true
           login.errorText = ''
@@ -184,6 +197,7 @@ export function startAP(puzzleDict?: string) {
   }
 
   const connectedListener = async (packet: ConnectedPacket) => {
+    const isReconnect = game.started
     const slotData = packet.slot_data as unknown as ConnectSlotData
 
     const puzzle = slotData.puzzle
@@ -232,8 +246,12 @@ export function startAP(puzzleDict?: string) {
 
     game.checkedLocations = packet.checked_locations || []
     game.missingLocations = packet.missing_locations || []
-    startEverything(puzzle)
-    game.started = true
+    if (!isReconnect) {
+      startEverything(puzzle)
+      game.started = true
+    } else {
+      updateNextUnlockCount()
+    }
 
     game.isConnected = true
 
@@ -245,15 +263,17 @@ export function startAP(puzzleDict?: string) {
       gotSaveData(value as [number, number[][]])
     })
 
-    if (addExtraClue) {
+    if (addExtraClue && !isReconnect) {
       gotClue()
     }
   }
 
   const disconnectedListener = () => {
     game.isConnected = false
-    alert('Disconnected from the server. Please refresh.')
     game.nextUnlockText = 'DISCONNECTED -> REFRESH'
+    if (confirm('Disconnected from the server. Would you like to attempt to reconnect?')) {
+      attemptReconnect()
+    }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
