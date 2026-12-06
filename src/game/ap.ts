@@ -1,4 +1,4 @@
-import { Client } from '../lib/archipelago.js'
+import {Client, type ConnectedPacket, type RoomUpdatePacket} from 'archipelago.js'
 import { game, hooks, login, getUrlParameter, type Popup, type PopupNode } from './store'
 import {
   board,
@@ -34,6 +34,13 @@ let timerInterval: ReturnType<typeof setInterval> | null = null
 let addedListeners = false
 let popupId = 0
 const queue: Popup[] = []
+
+interface ConnectSlotData {
+  apworld_version: string,
+  enables_nonograhmm_hints: number,
+  puzzle: string,
+  show_all_clues: number
+}
 
 export function initLoginFromUrl() {
   let hostport = getUrlParameter('hostport')
@@ -114,7 +121,7 @@ export function startAP(puzzleDict?: string) {
       client.items.on('itemsReceived', receivedItemsListener)
       client.socket.on('connected', connectedListener)
       client.socket.on('disconnected', disconnectedListener)
-      client.room.on('roomUpdate', roomUpdateListener)
+      client.socket.on('roomUpdate', roomUpdateListener)
       client.messages.on('message', jsonListener)
       addedListeners = true
     }
@@ -176,10 +183,11 @@ export function startAP(puzzleDict?: string) {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const connectedListener = async (packet: any) => {
-    const puzzle = packet.slot_data.puzzle
-    const apworld = packet.slot_data.apworld_version
+  const connectedListener = async (packet: ConnectedPacket) => {
+    const slotData = packet.slot_data as unknown as ConnectSlotData
+
+    const puzzle = slotData.puzzle
+    const apworld = slotData.apworld_version
     game.slot = packet.slot
     let addExtraClue = false
     if (apworld == '0.0.3') {
@@ -210,14 +218,14 @@ export function startAP(puzzleDict?: string) {
       addExtraClue = true
     }
 
-    const haveClues = packet.slot_data.enables_nonograhmm_hints
+    const haveClues = slotData.enables_nonograhmm_hints
     if (haveClues === 0) {
       game.hasTips = false
     }
 
     game.showAllClues = false
-    if (packet.slot_data.show_all_clues !== undefined) {
-      game.showAllClues = packet.slot_data.show_all_clues
+    if (slotData.show_all_clues !== undefined) {
+      game.showAllClues = slotData.show_all_clues == 1
     }
 
     game.modeLabel = 'AP'
@@ -249,7 +257,7 @@ export function startAP(puzzleDict?: string) {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const roomUpdateListener = (packet: any) => {
+  const roomUpdateListener = (packet: RoomUpdatePacket) => {
     for (const o of packet.checked_locations || []) {
       if (!game.checkedLocations.includes(o)) {
         game.checkedLocations.push(o)

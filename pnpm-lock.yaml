@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      archipelago.js:
+        specifier: ^2.1.0
+        version: 2.1.0
       vue:
         specifier: ^3.5.42
         version: 3.5.47(typescript@6.0.3)
@@ -875,6 +878,10 @@ packages:
   ansis@4.5.0:
     resolution: {integrity: sha512-KwIVkfFfJSSzBmZhDGuTmkhWqTdyB5oNVzzznBJbBZ5bZtHiqSrcugRF0RKJKT4Ss3d7ZrcjnlFVDlQNmtWfWw==}
     engines: {node: '>=14'}
+
+  archipelago.js@2.1.0:
+    resolution: {integrity: sha512-9Zq/lyhSHgUfzHNAm5NyBk1Kl10hf55/jQ1Navz6Z/Wz49bd4MRzbS8CcWDnQd7IoBH8s1p4cVn69iyHaljQKA==}
+    engines: {node: '>= 18.0.0'}
 
   argsclopts@1.1.1:
     resolution: {integrity: sha512-6WxZv61e68WtkWfKkZSMJ85ErP5DKMr2O8J9cJ9AF/55fAJKq4PzPyVCmP26LGqtqyYhbLcZCAwlUiACYl0sZQ==}
@@ -2437,6 +2444,8 @@ snapshots:
   alien-signals@3.2.1: {}
 
   ansis@4.5.0: {}
+
+  archipelago.js@2.1.0: {}
 
   argsclopts@1.1.1: {}
 
